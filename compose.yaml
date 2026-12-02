@@ -1,9 +1,10 @@
 services:
   postgres:
-    image: 'postgres:latest'
+    image: 'postgres:18'
     environment:
-      - 'POSTGRES_DB=mydatabase'
+      - 'POSTGRES_DB=buglePlanet'
       - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      - 'POSTGRES_USER=bugle'
+      - 'TZ=UTC'
     ports:
-      - '5432'
+      - '5434:5432'
