@@ -13,8 +13,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
-// 5 failed sign-ins for one email block it for 15 minutes. Unknown emails are counted too, so the
-// answer never reveals which accounts exist.
+// 5 failures for one key block it for 15 minutes. The key is an email for sign-in (unknown emails are counted
+// too, so the answer never reveals which accounts exist) or "pwchange:<userId>" for guesses of the current
+// password in the profile.
 @Log4j2
 @Service
 @RequiredArgsConstructor
@@ -24,20 +25,20 @@ public class LoginThrottle {
     private final LoginAttemptRepository attempts;
     private final Clock clock;
 
-    // Throws RATE_LIMIT while the email is blocked
+    // Throws RATE_LIMIT while the key is blocked
     @Transactional
-    public void assertNotBlocked(String email) {
+    public void assertNotBlocked(String key) {
         Instant now = Instant.now(clock);
-        attempts.findById(email).filter(attempt -> isBlocked(attempt, now)).ifPresent(attempt -> {
+        attempts.findById(key).filter(attempt -> isBlocked(attempt, now)).ifPresent(attempt -> {
             throw rateLimit(attempt, now);
         });
     }
 
-    // Counts a failure; throws RATE_LIMIT when this very failure blocks the email
+    // Counts a failure; throws RATE_LIMIT when this very failure blocks the key
     @Transactional
-    public void recordFailure(String email) {
-        attempts.insertIfAbsent(email);
-        LoginAttempt attempt = attempts.findByEmailForUpdate(email).orElseThrow();
+    public void recordFailure(String key) {
+        attempts.insertIfAbsent(key);
+        LoginAttempt attempt = attempts.findByEmailForUpdate(key).orElseThrow();
         Instant now = Instant.now(clock);
 
         // An expired block starts a fresh count
@@ -49,7 +50,8 @@ public class LoginThrottle {
         attempt.setUpdatedAt(now);
         if (attempt.getFailedAttempts() >= MAX_FAILED_ATTEMPTS) {
             attempt.setBlockedUntil(now.plus(BLOCK_DURATION));
-            log.warn("Sign-in blocked for {} minutes after {} failed attempts", BLOCK_DURATION.toMinutes(), attempt.getFailedAttempts());
+            log.warn("Blocked for {} minutes after {} failed attempts", BLOCK_DURATION.toMinutes(),
+                    attempt.getFailedAttempts());
         }
         attempts.saveAndFlush(attempt);
 
@@ -59,8 +61,8 @@ public class LoginThrottle {
 
     // A correct password clears the counter
     @Transactional
-    public void reset(String email) {
-        attempts.findById(email).ifPresent(attempts::delete);
+    public void reset(String key) {
+        attempts.findById(key).ifPresent(attempts::delete);
     }
 
     private static boolean isBlocked(LoginAttempt attempt, Instant now) {
