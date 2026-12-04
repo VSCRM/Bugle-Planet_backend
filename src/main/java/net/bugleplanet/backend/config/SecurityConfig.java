@@ -1,10 +1,12 @@
 package net.bugleplanet.backend.config;
 
 import net.bugleplanet.backend.security.ApiSecurityHandlers;
+import net.bugleplanet.backend.security.GoogleLoginSuccessHandler;
 import net.bugleplanet.backend.security.UserJwtAuthenticationConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -12,6 +14,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -23,9 +26,24 @@ import java.util.List;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-
-    // The JSON API: stateless, Bearer JWT only, deny by default
+    // Chain 1: the Google OAuth2 handshake only. It needs a short-lived session for "state" and "nonce"
     @Bean
+    @Order(1)
+    SecurityFilterChain oauth2Chain(HttpSecurity http, GoogleLoginSuccessHandler successHandler,
+                                    @Value("${app.frontend-url}") String frontendUrl) throws Exception {
+        String failureUrl = frontendUrl.replaceAll("/+$", "") + "/login?error=google";
+        http.securityMatcher("/oauth2/**", "/login/oauth2/**")
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .oauth2Login(oauth -> oauth
+                        .successHandler(successHandler)
+                        .failureHandler(new SimpleUrlAuthenticationFailureHandler(failureUrl)));
+        return http.build();
+    }
+
+    // Chain 2: the JSON API. Stateless, Bearer JWT only, deny by default
+    @Bean
+    @Order(2)
     SecurityFilterChain apiChain(HttpSecurity http, ApiSecurityHandlers handlers,
                                  UserJwtAuthenticationConverter jwtConverter) throws Exception {
         http.csrf(csrf -> csrf.disable())
