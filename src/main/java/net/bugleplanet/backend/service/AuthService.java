@@ -31,6 +31,7 @@ public class AuthService {
     private final JwtService jwtService;
     // Compared against when the email is unknown, so the response time does not reveal which emails exist
     private String dummyHash;
+    private final LoginThrottle throttle;
 
     @PostConstruct
     void initDummyHash() {
@@ -59,15 +60,28 @@ public class AuthService {
         return tokenFor(user);
     }
 
-    @Transactional(readOnly = true)
+    // noRollbackFor: the failed-attempt counter must be saved although the request ends with an error
+    @Transactional(noRollbackFor = ApiException.class)
     public AuthResponse login(LoginRequest request) {
-        User user = users.findByEmailIgnoreCase(normalize(request.email())).orElse(null);
+        String email =normalize(request.email());
+        throttle.assertNotBlocked(email);
+
+        User user = users.findByEmailIgnoreCase(email).orElse(null);
         String hash = (user != null && user.getPasswordHash() != null) ? user.getPasswordHash() : dummyHash;
 
         boolean matches = passwordEncoder.matches(request.password(), hash);
         if (user == null || user.getPasswordHash() == null || !matches) {
             log.warn("Failed login attempt");
+            // Throws RATE_LIMIT instead when this failure is the one that blocks the email
+            throttle.recordFailure(email);
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Incorrect email or password");
+        }
+
+        throttle.reset(email);
+        // Only someone who knows the password learns that the account is blocked
+        if (!user.isEnabled()) {
+            log.warn("Blocked user id={} tried to log in", user.getId());
+            throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "This account is blocked");
         }
 
         log.info("User id={} logged in", user.getId());
