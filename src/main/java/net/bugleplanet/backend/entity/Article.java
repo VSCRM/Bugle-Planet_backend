@@ -30,6 +30,10 @@ public class Article {
     @Column(name = "image_url")
     private String imageUrl;
 
+    // An uploaded picture; when it is null the image_url above (a picture elsewhere on the web) is shown
+    @Column(name = "image_id")
+    private Long imageId;
+
     @Column(name = "image_credit")
     private String imageCredit;
 

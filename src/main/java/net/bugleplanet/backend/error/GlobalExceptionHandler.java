@@ -81,6 +81,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case 401 -> ErrorCode.UNAUTHORIZED;
             case 403 -> ErrorCode.FORBIDDEN;
             case 404 -> ErrorCode.NOT_FOUND;
+            // The upload limit of the server (spring.servlet.multipart.max-file-size)
+            case 413 -> ErrorCode.IMAGE_SIZE;
             default -> status.is5xxServerError() ? ErrorCode.INTERNAL_ERROR: ErrorCode.INVALID_INPUT;
         };
     }

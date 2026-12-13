@@ -3,6 +3,7 @@ package net.bugleplanet.backend.dto;
 import net.bugleplanet.backend.entity.Article;
 import net.bugleplanet.backend.entity.ArticleTranslation;
 import net.bugleplanet.backend.entity.User;
+import net.bugleplanet.backend.service.ImageUrls;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -29,7 +30,7 @@ public record ArticleResponse(
 
     // withContent=false for lists: the full text is only sent on the article page.
     // The article must have at least one translation.
-    public static ArticleResponse of(Article article, String locale, boolean withContent) {
+    public static ArticleResponse of(Article article, String locale, boolean withContent, ImageUrls imageUrls) {
         ArticleTranslation translation = article.translationFor(locale);
         return new ArticleResponse(
                 article.getId(),
@@ -42,7 +43,8 @@ public record ArticleResponse(
                 article.getPublishedAt(),
                 article.getViews(),
                 article.getPublishedAt().atZone(NEWSROOM_ZONE).toLocalDate().toString(),
-                article.getImageUrl(),
+                // An uploaded picture wins over an address elsewhere on the web
+                article.getImageId() != null ? imageUrls.of(article.getImageId()) : article.getImageUrl(),
                 article.isFeatured(),
                 article.getSourceName(),
                 article.getSourceUrl());

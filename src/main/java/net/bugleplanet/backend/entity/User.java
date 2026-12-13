@@ -42,6 +42,10 @@ public class User {
     @Column(name = "google_id")
     private String googleId;
 
+    // Profile photo: id of an uploaded picture, null = none
+    @Column(name = "avatar_image_id")
+    private Long avatarImageId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 }

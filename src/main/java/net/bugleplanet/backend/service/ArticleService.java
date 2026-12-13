@@ -15,6 +15,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ArticleService {
     private final ArticleRepository articles;
+    private final ImageUrls imageUrls;
 
     // The site has two languages. "en", "en-US,en;q=0.9" and so on mean English; anything else is Ukrainian.
     public static String localeOf(String acceptLanguage) {
@@ -29,7 +30,7 @@ public class ArticleService {
         return articles.findAllForReading().stream()
                 // An article without any text cannot be shown (the database does not forbid it, so be safe)
                 .filter(article -> !article.getTranslations().isEmpty())
-                .map(article -> ArticleResponse.of(article, locale, false))
+                .map(article -> ArticleResponse.of(article, locale, false, imageUrls))
                 .toList();
     }
 
@@ -39,7 +40,7 @@ public class ArticleService {
         Article article = articles.findForReading(id).orElseThrow(ArticleService::notFound);
         if (article.getTranslations().isEmpty())
             throw notFound();
-        return ArticleResponse.of(article, locale, true);
+        return ArticleResponse.of(article, locale, true, imageUrls);
     }
 
     // viewerId is null for an anonymous reader. The author's own openings and an administrator's checks are not

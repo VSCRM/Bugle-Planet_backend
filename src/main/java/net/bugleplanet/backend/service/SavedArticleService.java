@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 public class SavedArticleService {
     private final SavedArticleRepository saved;
     private final ArticleRepository articles;
+    private final ImageUrls imageUrls;
 
     // Newest saved first, in the same shape as the news list (without the full text)
     @Transactional(readOnly = true)
@@ -27,11 +28,12 @@ public class SavedArticleService {
         List<Long> ids = saved.articleIdsOf(userId);
         if (ids.isEmpty())
             return List.of();
-        Map<Long, Article> byId = articles.findAllForReadingByIds(ids).stream().collect(Collectors.toMap(Article::getId, Function.identity(), (a, b) -> a));
+        Map<Long, Article> byId = articles.findAllForReadingByIds(ids).stream()
+                .collect(Collectors.toMap(Article::getId, Function.identity(), (a, b) -> a));
         return ids.stream()
                 .map(byId::get)
                 .filter(article -> article != null && !article.getTranslations().isEmpty())
-                .map(article -> ArticleResponse.of(article, locale, false))
+                .map(article -> ArticleResponse.of(article, locale, false, imageUrls))
                 .toList();
     }
 

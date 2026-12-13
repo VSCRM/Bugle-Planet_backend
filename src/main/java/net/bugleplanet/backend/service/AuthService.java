@@ -32,6 +32,7 @@ public class AuthService {
     // Compared against when the email is unknown, so the response time does not reveal which emails exist
     private String dummyHash;
     private final LoginThrottle throttle;
+    private final ImageUrls imageUrls;
 
     @PostConstruct
     void initDummyHash() {
@@ -91,12 +92,12 @@ public class AuthService {
     @Transactional(readOnly = true)
     public UserResponse currentUser(Long userId) {
         // The user is loaded again on every call, so the token of a deleted account stops working at once
-        return users.findById(userId).map(UserResponse::from)
+        return users.findById(userId).map(user -> UserResponse.from(user, imageUrls))
                 .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED, "The account no longer exists"));
     }
 
     AuthResponse tokenFor(User user) {
-        return AuthResponse.of(jwtService.issue(user), UserResponse.from(user));
+        return AuthResponse.of(jwtService.issue(user), UserResponse.from(user, imageUrls));
     }
 
     static String normalize(String email) {
