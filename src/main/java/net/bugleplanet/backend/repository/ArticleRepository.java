@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,6 +29,16 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             where a.id = :id
             """)
     Optional<Article> findForReading(@Param("id") Long id);
+
+    // The same as findAllForReading, for the given articles only (the caller puts them in its own order)
+    @Query("""
+            select a from Article a
+            join fetch a.category
+            left join fetch a.author
+            left join fetch a.translations
+            where a.id in :ids
+            """)
+    List<Article> findAllForReadingByIds(@Param("ids") Collection<Long> ids);
 
     // Atomic in the database: two readers at once never lose a view. Returns 0 when there is no such article.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
