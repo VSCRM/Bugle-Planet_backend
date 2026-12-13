@@ -59,6 +59,16 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             """)
     Optional<Article> findOwnForReading(@Param("id") Long id, @Param("authorId") Long authorId);
 
+    // Every article that has an author, for the journalists' statistics
+    @Query("""
+            select a from Article a
+            join fetch a.category
+            left join fetch a.translations
+            where a.author is not null
+            order by a.publishedAt desc, a.id desc
+            """)
+    List<Article> findAllWithAuthor();
+
     boolean existsByImageId(Long imageId);
 
     boolean existsByImageIdAndIdNot(Long imageId, Long id);
