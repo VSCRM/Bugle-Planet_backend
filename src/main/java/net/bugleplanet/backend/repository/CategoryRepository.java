@@ -9,5 +9,8 @@ import java.util.Optional;
 public interface CategoryRepository extends JpaRepository<Category, Long> {
     Optional<Category> findByCode(String code);
 
+    // The editor sends the Ukrainian name of the category
+    Optional<Category> findByNameUk(String nameUk);
+
     List<Category> findAllByOrderBySortOrderAsc();
 }

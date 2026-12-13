@@ -40,6 +40,29 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             """)
     List<Article> findAllForReadingByIds(@Param("ids") Collection<Long> ids);
 
+    // A journalist's own news, newest first
+    @Query("""
+            select a from Article a
+            join fetch a.category
+            left join fetch a.translations
+            where a.author.id = :authorId
+            order by a.publishedAt desc, a.id desc
+            """)
+    List<Article> findAllByAuthorForReading(@Param("authorId") Long authorId);
+
+    // One of the journalist's own articles; somebody else's article is "not found" for them
+    @Query("""
+            select a from Article a
+            join fetch a.category
+            left join fetch a.translations
+            where a.id = :id and a.author.id = :authorId
+            """)
+    Optional<Article> findOwnForReading(@Param("id") Long id, @Param("authorId") Long authorId);
+
+    boolean existsByImageId(Long imageId);
+
+    boolean existsByImageIdAndIdNot(Long imageId, Long id);
+
     // Atomic in the database: two readers at once never lose a view. Returns 0 when there is no such article.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Article a set a.views = a.views + 1 where a.id = :id")
