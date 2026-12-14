@@ -1,0 +1,59 @@
+# Render Blueprint: New + > Blueprint, pick this repository. Values marked "sync: false" are asked for once in the
+# dashboard (they are secrets or depend on your addresses). See DEPLOY.md for where each one comes from.
+services:
+  - type: web
+    name: bugle-planet-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Database (Neon): the JDBC address, user and password
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # Neon free allows few connections; the application needs only a handful
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "5"
+      # Signs the tokens. Render generates it once; changing it signs everybody out
+      - key: JWT_SECRET
+        generateValue: true
+      # First administrator, created on startup when it does not exist
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      # Addresses: the frontend's origin (no path), the frontend's address with its base path, this service's own address
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # Google sign-in
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Password recovery email over HTTPS (Render free blocks SMTP ports)
+      - key: MAIL_ENABLED
+        value: "true"
+      - key: MAIL_PROVIDER
+        value: emailjs
+      - key: EMAILJS_SERVICE_ID
+        sync: false
+      - key: EMAILJS_TEMPLATE_ID
+        sync: false
+      - key: EMAILJS_PUBLIC_KEY
+        sync: false
+      - key: EMAILJS_PRIVATE_KEY
+        sync: false
+      - key: MAIL_EXPOSE_DEV_CODE
+        value: "false"
+      # Swagger UI at /swagger-ui.html; set to false to hide the documentation
+      - key: SWAGGER_ENABLED
+        value: "true"
