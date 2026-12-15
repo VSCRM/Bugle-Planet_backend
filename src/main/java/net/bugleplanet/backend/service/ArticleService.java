@@ -22,7 +22,7 @@ public class ArticleService {
         if (acceptLanguage == null || acceptLanguage.isBlank())
             return "uk";
         String first = acceptLanguage.split(",")[0].trim().toLowerCase();
-        return first.startsWith("en") ? "en" : "uk";
+        return first.startsWith("en") ? "en": "uk";
     }
 
     @Transactional(readOnly = true)
@@ -43,8 +43,8 @@ public class ArticleService {
         return ArticleResponse.of(article, locale, true, imageUrls);
     }
 
-    // viewerId is null for an anonymous reader. The author's own openings and an administrator's checks are not
-    // views. The caller answers the same either way, so the response does not tell who is who.
+    // viewerId is null for an anonymous reader. The author's own openings and an administrator's checks are not views.
+    // The caller answers the same either way, so the response does not tell who is who.
     @Transactional
     public void countView(Long id, Long viewerId, boolean admin) {
         if (!articles.existsById(id))

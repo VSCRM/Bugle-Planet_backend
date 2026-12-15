@@ -18,7 +18,8 @@ WORKDIR /app
 COPY --from=build /build/target/backend-*.jar app.jar
 USER app
 
-# The compose.yaml of local development does not exist here; the database comes from SPRING_DATASOURCE_*
+# A container has no compose.yaml: the database always comes from DB_URL, DB_USERNAME and DB_PASSWORD
+ENV DATABASE=neon
 ENV SPRING_DOCKER_COMPOSE_ENABLED=false
 # Small hosts (Render free: 512 MB): leave room for the JVM itself; tune with JAVA_OPTS without rebuilding
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -Duser.timezone=UTC"

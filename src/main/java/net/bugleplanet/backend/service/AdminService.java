@@ -9,7 +9,6 @@ import net.bugleplanet.backend.entity.User;
 import net.bugleplanet.backend.error.ApiException;
 import net.bugleplanet.backend.error.ErrorCode;
 import net.bugleplanet.backend.repository.ArticleRepository;
-import net.bugleplanet.backend.repository.ImageRepository;
 import net.bugleplanet.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +23,7 @@ import java.util.*;
 public class AdminService {
     private final UserRepository users;
     private final ArticleRepository articles;
-    private final ImageRepository images;
+    private final ImageService imageService;
     private final ImageUrls imageUrls;
 
     @Transactional(readOnly = true)
@@ -71,8 +70,7 @@ public class AdminService {
                 .toList();
     }
 
-    // Moderation: the administrator removes any news item (demo news included). Readers' saved lists lose it
-    // through the database; its picture goes with it when nothing else uses the picture.
+    // Moderation: the administrator removes any news item (demo news included). Readers' saved lists lose it through the database; its picture goes with it when nothing else uses the picture.
     @Transactional
     public void deleteArticle(Long adminId, Long articleId) {
         Article article = articles.findById(articleId)
@@ -81,7 +79,7 @@ public class AdminService {
         articles.delete(article);
         articles.flush();
         if (imageId != null && !articles.existsByImageId(imageId))
-            images.deleteById(imageId);
+            imageService.delete(imageId);
         log.info("Administrator id={} deleted article id={}", adminId, articleId);
     }
 

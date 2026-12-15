@@ -9,15 +9,17 @@ services:
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
-      # Database (Neon): the JDBC address, user and password
-      - key: SPRING_DATASOURCE_URL
+      # Database: Neon. DATABASE=neon means no container is started and the connection comes from these three
+      - key: DATABASE
+        value: neon
+      - key: DB_URL
         sync: false
-      - key: SPRING_DATASOURCE_USERNAME
+      - key: DB_USERNAME
         sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
+      - key: DB_PASSWORD
         sync: false
       # Neon free allows few connections; the application needs only a handful
-      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+      - key: DB_POOL_SIZE
         value: "5"
       # Signs the tokens. Render generates it once; changing it signs everybody out
       - key: JWT_SECRET
@@ -33,6 +35,11 @@ services:
       - key: FRONTEND_URL
         sync: false
       - key: PUBLIC_BASE_URL
+        sync: false
+      # Pictures: Cloudinary (Render has no permanent disk, and a free database is small)
+      - key: IMAGE_STORAGE
+        value: cloudinary
+      - key: CLOUDINARY_URL
         sync: false
       # Google sign-in
       - key: GOOGLE_CLIENT_ID

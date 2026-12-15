@@ -21,8 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 
-// Everything here works on the journalist's OWN articles only: the user id always comes from the token, and
-// somebody else's article is answered exactly like a missing one, so its existence is not revealed.
+// Everything here works on the journalist's OWN articles only: the user id always comes from the token, and somebody else's article is answered exactly like a missing one, so its existence is not revealed.
 @Log4j2
 @Service
 @RequiredArgsConstructor
@@ -30,6 +29,7 @@ public class JournalistArticleService {
     private final ArticleRepository articles;
     private final CategoryRepository categories;
     private final ImageRepository images;
+    private final ImageService imageService;
     private final UserRepository users;
     private final ImageUrls imageUrls;
 
@@ -129,8 +129,8 @@ public class JournalistArticleService {
                 .orElseThrow(() -> new ApiException(ErrorCode.INVALID_INPUT, "Unknown category"));
     }
 
-    // null = no picture. With a picture: the rights must be confirmed, and the picture must be an article picture
-    // this journalist uploaded and no other article uses. currentId is the article being changed (0 for a new one).
+    // null = no picture. With a picture: the rights must be confirmed, and the picture must be an article picture this journalist uploaded and no other article uses.
+    // currentId is the article being changed (0 for a new one).
     private Long checkedImage(Long userId, JournalistArticleRequest request, Long currentId) {
         if (request.imageId() == null || request.imageId().isBlank())
             return null;
@@ -150,10 +150,10 @@ public class JournalistArticleService {
 
     private void deleteImageIfUnused(Long imageId) {
         if (imageId != null && !articles.existsByImageId(imageId))
-            images.deleteById(imageId);
+            imageService.delete(imageId);
     }
 
     private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        return value == null || value.isBlank() ? null: value.trim();
     }
 }

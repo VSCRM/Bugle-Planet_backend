@@ -40,9 +40,9 @@ public class Image {
     @Column(name = "size_bytes", nullable = false)
     private int sizeBytes;
 
-    // bytea, not a large object: the picture is read and written whole
+    // bytea, not a large object: the picture is read and written whole. null = the bytes are in the object
+    // storage (IMAGE_STORAGE=cloudinary), see ImageStorage.
     @JdbcTypeCode(SqlTypes.VARBINARY)
-    @Column(nullable = false)
     private byte[] data;
 
     @Column(name = "created_at", nullable = false, updatable = false)
